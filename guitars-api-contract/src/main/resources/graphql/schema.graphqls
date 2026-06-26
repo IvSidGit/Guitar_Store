@@ -1,0 +1,163 @@
+# =============================================================================
+# GraphQL-контракт для Guitars API
+#
+# Эта схема описывает все доступные запросы (Query), мутации (Mutation) и типы.
+# По функциональности она полностью соответствует REST API: те же сущности,
+# те же операции (CRUD), те же фильтры и пагинация.
+#
+# Преимущество GraphQL — клиент сам выбирает, какие поля ему нужны.
+# Вложенные связи (Guitar → Brand, Brand → Guitars) разрешаются автоматически.
+# =============================================================================
+
+# Пользовательские скалярные типы для работы с датой и временем.
+# DGS преобразует их в java.time.LocalDateTime и java.time.LocalDate.
+scalar DateTime
+scalar Date
+
+# ---------------------------------------------------------------------------
+# Основные типы данных
+# ---------------------------------------------------------------------------
+
+# Бренд-производитель гитар — содержит информацию о производителе и список гитар.
+type Brand {
+    id: ID!
+    name: String!
+    country: String
+    foundedYear: Int
+    description: String
+    guitarsCount: Int!
+
+    # Связь «один ко многим»: гитары данного бренда с пагинацией.
+    # Резолвер загружает гитары только если клиент запросил это поле.
+    guitars(page: Int = 0, size: Int = 20): GuitarConnection!
+}
+
+# Гитара — основная сущность каталога.
+type Guitar {
+    id: ID!
+    model: String!
+    type: String
+    color: String
+    price: Int
+    year: Int
+    description: String
+    createdAt: DateTime
+    updatedAt: DateTime
+
+    # Связь «многие к одному»: бренд-производитель гитары.
+    # Резолвер загружает бренд только если клиент запросил это поле.
+    brand: Brand!
+}
+
+# ---------------------------------------------------------------------------
+# Типы для пагинации
+# ---------------------------------------------------------------------------
+
+# Постраничная коллекция гитар.
+type GuitarConnection {
+    content: [Guitar!]!
+    pageInfo: PageInfo!
+    totalElements: Int!
+}
+
+# Постраничная коллекция брендов.
+type BrandConnection {
+    content: [Brand!]!
+    pageInfo: PageInfo!
+    totalElements: Int!
+}
+
+# Метаданные страницы — номер, размер, общее число страниц.
+type PageInfo {
+    pageNumber: Int!
+    pageSize: Int!
+    totalPages: Int!
+    last: Boolean!
+}
+
+# ---------------------------------------------------------------------------
+# Входные типы для мутаций
+# ---------------------------------------------------------------------------
+
+# Создание новой гитары. Все обязательные поля совпадают с REST GuitarRequest.
+input CreateGuitarInput {
+    model: String!
+    brandId: ID!
+    type: String
+    color: String
+    price: Int
+    year: String    # Принимаем как String из-за @ValidYearGuitar валидации
+    description: String
+}
+
+# Полное обновление гитары. Бренд изменить нельзя (как и в REST PUT).
+input UpdateGuitarInput {
+    model: String!
+    type: String
+    color: String
+    price: Int
+    year: String    # Принимаем как String из-за @ValidYearGuitar валидации
+    description: String
+}
+
+# Создание или полное обновление бренда.
+input CreateBrandInput {
+    name: String!
+    country: String
+    foundedYear: Int
+    description: String
+}
+
+# Полное обновление бренда — все поля как при создании.
+input UpdateBrandInput {
+    name: String!
+    country: String
+    foundedYear: Int
+    description: String
+}
+
+# Фильтрация гитар — аналог query-параметров в REST GET /api/guitars.
+input GuitarFilter {
+    brandId: ID
+    model: String
+    type: String
+    year: Int
+}
+
+# ---------------------------------------------------------------------------
+# Корневые точки входа: запросы и мутации
+# ---------------------------------------------------------------------------
+
+type Query {
+    # Получить гитару по идентификатору. Возвращает null если не найдена.
+    guitar(id: ID!): Guitar
+
+    # Список гитар с фильтрацией и пагинацией.
+    guitars(filter: GuitarFilter, page: Int = 0, size: Int = 20): GuitarConnection!
+
+    # Получить бренд по идентификатору. Возвращает null если не найден.
+    brand(id: ID!): Brand
+
+    # Список брендов с пагинацией.
+    brands(page: Int = 0, size: Int = 20): BrandConnection!
+}
+
+type Mutation {
+    # Создать гитару. Бренд с указанным brandId должен существовать.
+    createGuitar(input: CreateGuitarInput!): Guitar!
+
+    # Полностью обновить гитару. Бренд изменить нельзя.
+    updateGuitar(id: ID!, input: UpdateGuitarInput!): Guitar!
+
+    # Удалить гитару. Возвращает true при успехе.
+    deleteGuitar(id: ID!): Boolean!
+
+    # Создать бренд.
+    createBrand(input: CreateBrandInput!): Brand!
+
+    # Полностью обновить бренд.
+    updateBrand(id: ID!, input: UpdateBrandInput!): Brand!
+
+    # Удалить бренд и все его гитары (каскадно). Возвращает true при успехе.
+    deleteBrand(id: ID!): Boolean!
+}

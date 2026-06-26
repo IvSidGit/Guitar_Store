@@ -1,0 +1,11 @@
+edu\rutmiit\demo\events\GuitarEvent$Updated.class
+edu\rutmiit\demo\events\GuitarEvent$Created.class
+edu\rutmiit\demo\events\RoutingKeys.class
+edu\rutmiit\demo\events\EventEnvelope.class
+edu\rutmiit\demo\events\EventMetadata.class
+edu\rutmiit\demo\events\GuitarEvent$Deleted.class
+edu\rutmiit\demo\events\BrandEvent$Deleted.class
+edu\rutmiit\demo\events\GuitarEvent$Enriched.class
+edu\rutmiit\demo\events\BrandEvent$Created.class
+edu\rutmiit\demo\events\BrandEvent.class
+edu\rutmiit\demo\events\GuitarEvent.class
